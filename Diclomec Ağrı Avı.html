@@ -1,0 +1,1281 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Diclomec Ağrı Avcısı - İnteraktif Oyun</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            min-height: 100vh;
+            overflow-x: hidden;
+        }
+
+        .container {
+            display: flex;
+            min-height: 100vh;
+            width: 100%;
+            background: white;
+        }
+
+        .game-area {
+            flex: 2;
+            position: relative;
+            background: linear-gradient(45deg, #f0f8ff, #e6f3ff);
+            padding: 20px;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+        }
+
+        .sidebar {
+            flex: 1;
+            background: linear-gradient(180deg, #2c5aa0 0%, #1e3a5f 100%);
+            color: white;
+            padding: 20px;
+            overflow-y: auto;
+            max-height: 100vh;
+        }
+
+        .header {
+            text-align: center;
+            margin-bottom: 20px;
+        }
+
+        .logo {
+            font-size: 2.5em;
+            font-weight: bold;
+            color: #2c5aa0;
+            text-shadow: 2px 2px 4px rgba(0,0,0,0.1);
+            margin-bottom: 10px;
+        }
+
+        .subtitle {
+            font-size: 1.2em;
+            color: #666;
+            margin-bottom: 20px;
+        }
+
+        .game-stats {
+            display: flex;
+            justify-content: space-around;
+            width: 100%;
+            max-width: 600px;
+            margin-bottom: 20px;
+        }
+
+        .stat-box {
+            background: white;
+            padding: 15px 25px;
+            border-radius: 15px;
+            box-shadow: 0 4px 15px rgba(0,0,0,0.1);
+            text-align: center;
+            min-width: 120px;
+        }
+
+        .stat-label {
+            font-size: 0.9em;
+            color: #666;
+            margin-bottom: 5px;
+        }
+
+        .stat-value {
+            font-size: 2em;
+            font-weight: bold;
+            color: #2c5aa0;
+        }
+
+        .human-figure {
+            position: relative;
+            width: 300px;
+            height: 500px;
+            margin: 20px auto;
+        }
+
+        .human-svg {
+            width: 100%;
+            height: 100%;
+        }
+
+        .pain-point {
+            position: absolute;
+            width: 30px;
+            height: 30px;
+            background: radial-gradient(circle, #ff4444, #cc0000);
+            border-radius: 50%;
+            cursor: pointer;
+            animation: pulse 0.8s infinite alternate;
+            box-shadow: 0 0 20px rgba(255, 68, 68, 0.6);
+            z-index: 10;
+            border: 3px solid white;
+            transition: all 0.2s ease;
+        }
+
+        .pain-point:hover {
+            transform: scale(1.2);
+            box-shadow: 0 0 30px rgba(255, 68, 68, 0.8);
+        }
+
+        .pain-point.hit {
+            animation: explode 0.3s ease-out forwards;
+        }
+
+        @keyframes pulse {
+            0% { transform: scale(1); opacity: 0.8; }
+            100% { transform: scale(1.1); opacity: 1; }
+        }
+
+        @keyframes explode {
+            0% { transform: scale(1); opacity: 1; }
+            50% { transform: scale(1.5); opacity: 0.8; }
+            100% { transform: scale(2); opacity: 0; }
+        }
+
+        .combo-indicator {
+            position: absolute;
+            top: 20px;
+            right: 20px;
+            background: linear-gradient(45deg, #ff6b35, #f7931e);
+            color: white;
+            padding: 10px 20px;
+            border-radius: 25px;
+            font-weight: bold;
+            font-size: 1.2em;
+            box-shadow: 0 4px 15px rgba(0,0,0,0.2);
+            transform: scale(0);
+            transition: all 0.3s ease;
+        }
+
+        .combo-indicator.active {
+            transform: scale(1);
+            animation: bounce 0.5s ease;
+        }
+
+        @keyframes bounce {
+            0%, 20%, 50%, 80%, 100% { transform: translateY(0) scale(1); }
+            40% { transform: translateY(-10px) scale(1.1); }
+            60% { transform: translateY(-5px) scale(1.05); }
+        }
+
+        .start-screen, .end-screen {
+            position: absolute;
+            top: 0;
+            left: 0;
+            right: 0;
+            bottom: 0;
+            background: rgba(255, 255, 255, 0.95);
+            display: flex;
+            flex-direction: column;
+            justify-content: center;
+            align-items: center;
+            z-index: 100;
+            backdrop-filter: blur(10px);
+        }
+
+        .start-screen h2, .end-screen h2 {
+            font-size: 2.5em;
+            color: #2c5aa0;
+            margin-bottom: 20px;
+            text-align: center;
+        }
+
+        .start-screen p, .end-screen p {
+            font-size: 1.2em;
+            color: #666;
+            text-align: center;
+            margin-bottom: 30px;
+            max-width: 500px;
+            line-height: 1.6;
+        }
+
+        .play-button, .restart-button {
+            background: linear-gradient(45deg, #2c5aa0, #1e3a5f);
+            color: white;
+            border: none;
+            padding: 15px 40px;
+            font-size: 1.3em;
+            border-radius: 30px;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            box-shadow: 0 4px 15px rgba(0,0,0,0.2);
+        }
+
+        .play-button:hover, .restart-button:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 6px 20px rgba(0,0,0,0.3);
+        }
+
+        .sidebar h3 {
+            color: #ffd700;
+            font-size: 1.4em;
+            margin-bottom: 15px;
+            border-bottom: 2px solid #ffd700;
+            padding-bottom: 5px;
+        }
+
+        .sidebar h4 {
+            color: #87ceeb;
+            font-size: 1.1em;
+            margin: 15px 0 10px 0;
+        }
+
+        .sidebar p, .sidebar li {
+            line-height: 1.6;
+            margin-bottom: 10px;
+            font-size: 0.95em;
+        }
+
+        .sidebar ul {
+            padding-left: 20px;
+        }
+
+        .feature-box {
+            background: rgba(255, 255, 255, 0.1);
+            padding: 15px;
+            border-radius: 10px;
+            margin: 15px 0;
+            border-left: 4px solid #ffd700;
+        }
+
+        .ingredient-list {
+            background: rgba(255, 255, 255, 0.05);
+            padding: 10px;
+            border-radius: 8px;
+            margin: 10px 0;
+        }
+
+        .warning-box {
+            background: rgba(255, 100, 100, 0.2);
+            border: 2px solid #ff6464;
+            padding: 15px;
+            border-radius: 10px;
+            margin: 15px 0;
+        }
+
+        .score-message {
+            font-size: 1.5em;
+            font-weight: bold;
+            margin: 20px 0;
+            text-align: center;
+        }
+
+        .score-excellent { color: #00aa00; }
+        .score-good { color: #0066cc; }
+        .score-average { color: #ff8800; }
+        .score-poor { color: #cc0000; }
+
+        .hit-effect {
+            position: absolute;
+            pointer-events: none;
+            font-size: 1.5em;
+            font-weight: bold;
+            color: #00aa00;
+            animation: floatUp 1s ease-out forwards;
+            z-index: 20;
+        }
+
+        @keyframes floatUp {
+            0% { opacity: 1; transform: translateY(0); }
+            100% { opacity: 0; transform: translateY(-50px); }
+        }
+
+        .progress-bar {
+            width: 100%;
+            max-width: 600px;
+            height: 20px;
+            background: rgba(255, 255, 255, 0.3);
+            border-radius: 10px;
+            overflow: hidden;
+            margin: 20px 0;
+        }
+
+        .progress-fill {
+            height: 100%;
+            background: linear-gradient(90deg, #00aa00, #66cc66);
+            width: 100%;
+            transition: width 0.1s linear;
+        }
+
+        @media (max-width: 1024px) {
+            .container {
+                flex-direction: column;
+            }
+            
+            .game-area {
+                order: 1;
+                min-height: 70vh;
+            }
+            
+            .sidebar {
+                order: 2;
+                max-height: none;
+                min-height: 30vh;
+            }
+            
+            .human-figure {
+                width: 280px;
+                height: 450px;
+            }
+            
+            .game-stats {
+                flex-wrap: wrap;
+                gap: 15px;
+                justify-content: center;
+            }
+            
+            .stat-box {
+                min-width: 100px;
+                flex: 1;
+                max-width: 150px;
+            }
+            
+            .logo {
+                font-size: 2em;
+            }
+            
+            .subtitle {
+                font-size: 1em;
+            }
+        }
+
+        @media (max-width: 768px) {
+            .game-area {
+                padding: 15px;
+                min-height: 65vh;
+            }
+            
+            .sidebar {
+                padding: 15px;
+                font-size: 0.9em;
+                min-height: 35vh;
+            }
+            
+            .human-figure {
+                width: 240px;
+                height: 380px;
+            }
+            
+            .game-stats {
+                gap: 10px;
+            }
+            
+            .stat-box {
+                padding: 10px 15px;
+                min-width: 80px;
+            }
+            
+            .stat-value {
+                font-size: 1.5em;
+            }
+            
+            .logo {
+                font-size: 1.8em;
+            }
+            
+            .subtitle {
+                font-size: 0.9em;
+            }
+            
+            .start-screen h2, .end-screen h2 {
+                font-size: 2em;
+            }
+            
+            .start-screen p, .end-screen p {
+                font-size: 1em;
+                padding: 0 20px;
+            }
+            
+            .combo-indicator {
+                top: 10px;
+                right: 10px;
+                padding: 8px 15px;
+                font-size: 1em;
+            }
+        }
+
+        @media (max-width: 480px) {
+            .game-area {
+                padding: 10px;
+                min-height: 60vh;
+            }
+            
+            .sidebar {
+                padding: 10px;
+                font-size: 0.85em;
+                min-height: 40vh;
+            }
+            
+            .human-figure {
+                width: 200px;
+                height: 320px;
+            }
+            
+            .game-stats {
+                flex-direction: row;
+                flex-wrap: wrap;
+                gap: 8px;
+            }
+            
+            .stat-box {
+                padding: 8px 12px;
+                min-width: 70px;
+                flex: 1;
+            }
+            
+            .stat-value {
+                font-size: 1.3em;
+            }
+            
+            .stat-label {
+                font-size: 0.8em;
+            }
+            
+            .logo {
+                font-size: 1.5em;
+            }
+            
+            .subtitle {
+                font-size: 0.8em;
+            }
+            
+            .pain-point {
+                width: 25px;
+                height: 25px;
+            }
+            
+            .start-screen h2, .end-screen h2 {
+                font-size: 1.8em;
+            }
+            
+            .start-screen p, .end-screen p {
+                font-size: 0.9em;
+                padding: 0 15px;
+            }
+            
+            .play-button, .restart-button {
+                padding: 12px 30px;
+                font-size: 1.1em;
+            }
+            
+            .combo-indicator {
+                top: 5px;
+                right: 5px;
+                padding: 6px 12px;
+                font-size: 0.9em;
+            }
+            
+            .sidebar h3 {
+                font-size: 1.2em;
+            }
+            
+            .sidebar h4 {
+                font-size: 1em;
+            }
+        }
+
+        @media (max-width: 360px) {
+            .human-figure {
+                width: 180px;
+                height: 290px;
+            }
+            
+            .pain-point {
+                width: 22px;
+                height: 22px;
+            }
+            
+            .game-stats {
+                gap: 5px;
+            }
+            
+            .stat-box {
+                padding: 6px 10px;
+                min-width: 60px;
+            }
+            
+            .stat-value {
+                font-size: 1.2em;
+            }
+            
+            .logo {
+                font-size: 1.3em;
+            }
+        }
+
+        /* Landscape orientation for mobile */
+        @media (max-height: 500px) and (orientation: landscape) {
+            .container {
+                flex-direction: row;
+            }
+            
+            .game-area {
+                order: 1;
+                flex: 1.5;
+            }
+            
+            .sidebar {
+                order: 2;
+                flex: 1;
+                max-height: 100vh;
+                overflow-y: auto;
+            }
+            
+            .human-figure {
+                width: 200px;
+                height: 320px;
+            }
+            
+            .game-stats {
+                margin-bottom: 10px;
+            }
+            
+            .header {
+                margin-bottom: 10px;
+            }
+            
+            .logo {
+                font-size: 1.5em;
+            }
+            
+            .subtitle {
+                font-size: 0.9em;
+            }
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <div class="game-area">
+            <div class="header">
+                <div class="logo">DICLOMEC</div>
+                <div class="subtitle">Ağrı Avcısı - İnteraktif Tanıtım Oyunu</div>
+            </div>
+
+            <div class="game-stats">
+                <div class="stat-box">
+                    <div class="stat-label">PUAN</div>
+                    <div class="stat-value" id="score">0</div>
+                </div>
+                <div class="stat-box">
+                    <div class="stat-label">SÜRE</div>
+                    <div class="stat-value" id="timer">15</div>
+                </div>
+                <div class="stat-box">
+                    <div class="stat-label">KOMBO</div>
+                    <div class="stat-value" id="combo">0</div>
+                </div>
+            </div>
+
+            <div class="progress-bar">
+                <div class="progress-fill" id="progressBar"></div>
+            </div>
+
+            <div class="human-figure" id="humanFigure">
+                <svg class="human-svg" viewBox="0 0 300 500" xmlns="http://www.w3.org/2000/svg">
+                    <!-- İnsan figürü SVG -->
+                    <!-- Baş -->
+                    <ellipse cx="150" cy="60" rx="35" ry="45" fill="#fdbcb4" stroke="#333" stroke-width="2"/>
+                    
+                    <!-- Boyun -->
+                    <rect x="140" y="100" width="20" height="25" fill="#fdbcb4" stroke="#333" stroke-width="2"/>
+                    
+                    <!-- Gövde -->
+                    <ellipse cx="150" cy="200" rx="60" ry="80" fill="#4a90e2" stroke="#333" stroke-width="2"/>
+                    
+                    <!-- Sol kol -->
+                    <ellipse cx="90" cy="160" rx="20" ry="60" fill="#fdbcb4" stroke="#333" stroke-width="2"/>
+                    <ellipse cx="70" cy="230" rx="15" ry="40" fill="#fdbcb4" stroke="#333" stroke-width="2"/>
+                    
+                    <!-- Sağ kol -->
+                    <ellipse cx="210" cy="160" rx="20" ry="60" fill="#fdbcb4" stroke="#333" stroke-width="2"/>
+                    <ellipse cx="230" cy="230" rx="15" ry="40" fill="#fdbcb4" stroke="#333" stroke-width="2"/>
+                    
+                    <!-- Sol bacak -->
+                    <ellipse cx="125" cy="320" rx="25" ry="70" fill="#2c5aa0" stroke="#333" stroke-width="2"/>
+                    <ellipse cx="120" cy="420" rx="20" ry="50" fill="#fdbcb4" stroke="#333" stroke-width="2"/>
+                    
+                    <!-- Sağ bacak -->
+                    <ellipse cx="175" cy="320" rx="25" ry="70" fill="#2c5aa0" stroke="#333" stroke-width="2"/>
+                    <ellipse cx="180" cy="420" rx="20" ry="50" fill="#fdbcb4" stroke="#333" stroke-width="2"/>
+                    
+                    <!-- Ayaklar -->
+                    <ellipse cx="115" cy="465" rx="25" ry="12" fill="#333"/>
+                    <ellipse cx="185" cy="465" rx="25" ry="12" fill="#333"/>
+                </svg>
+            </div>
+
+            <div class="combo-indicator" id="comboIndicator">
+                KOMBO x<span id="comboMultiplier">2</span>!
+            </div>
+
+            <div class="start-screen" id="startScreen">
+                <h2>🎯 Diclomec Ağrı Avcısı</h2>
+                <p>Ağrı noktalarını yakalayın ve Diclomec'in gücünü keşfedin! 15 saniye içinde mümkün olduğunca çok kırmızı ağrı noktasına tıklayın. Hızlı vuruşlarla kombo yaparak daha fazla puan kazanın!</p>
+                <button class="play-button" onclick="startGame()">🚀 OYUNU BAŞLAT</button>
+            </div>
+
+            <div class="end-screen" id="endScreen" style="display: none;">
+                <h2>🏆 Oyun Bitti!</h2>
+                <div class="score-message" id="finalScoreMessage"></div>
+                <p id="performanceMessage"></p>
+                <button class="restart-button" onclick="resetGame()">🔄 TEKRAR OYNA</button>
+            </div>
+        </div>
+
+        <div class="sidebar">
+            <h3>🏥 DICLOMEC Ağrı Kesici Krem</h3>
+            
+            <div class="feature-box">
+                <h4>✨ Üstün Özellikler</h4>
+                <ul>
+                    <li><strong>Gün Boyu Güçlü Etki:</strong> 12 saate kadar süren rahatlama</li>
+                    <li><strong>Anında Serinletici His:</strong> Uygulama sonrası hızlı rahatlama</li>
+                    <li><strong>Hızlı Emilim:</strong> Yağlı his bırakmayan formül</li>
+                    <li><strong>x2 Etkili Formül:</strong> Çifte etken madde gücü</li>
+                </ul>
+            </div>
+
+            <div class="ingredient-list">
+                <h4>🧪 Aktif İçerikler</h4>
+                <p><strong>Diklofenak Sodyum:</strong> 75 mg<br>
+                <strong>Diklofenak Dietilamonyum:</strong> %2,32</p>
+                <p>Bu güçlü kombinasyon, ağrı ve iltihabı hedefleyerek etkili rahatlama sağlar.</p>
+            </div>
+
+            <h4>📋 Kullanım Talimatları</h4>
+            <ol>
+                <li><strong>Temizleme:</strong> Uygulama bölgesini temizleyin ve kurulayın</li>
+                <li><strong>Uygulama:</strong> İnce bir tabaka halinde kremi sürün</li>
+                <li><strong>Masaj:</strong> Dairesel hareketlerle nazikçe masaj yapın</li>
+                <li><strong>Emilim:</strong> Kremin tamamen emilmesini bekleyin</li>
+                <li><strong>Tekrar:</strong> Günde 3-4 kez uygulayabilirsiniz</li>
+            </ol>
+
+            <div class="feature-box">
+                <h4>⚡ Etki Mekanizması</h4>
+                <p>Diclomec, prostaglandin sentezini bloke ederek ağrı ve iltihabı hedefler. Çifte etken madde formülü sayesinde hem yüzeysel hem de derin dokularda etkili rahatlama sağlar.</p>
+            </div>
+
+            <h4>🎯 Endikasyonlar</h4>
+            <ul>
+                <li>Kas ve eklem ağrıları</li>
+                <li>Spor yaralanmaları</li>
+                <li>Romatizmal ağrılar</li>
+                <li>Burkulma ve çıkıklar</li>
+                <li>Sırt ve boyun ağrıları</li>
+                <li>Tendinit ve bursit</li>
+                <li>Travma sonrası ağrılar</li>
+            </ul>
+
+            <div class="warning-box">
+                <h4>⚠️ Önemli Uyarılar</h4>
+                <ul>
+                    <li>Açık yaralar üzerine uygulamayın</li>
+                    <li>Göz ve mukoza ile temasından kaçının</li>
+                    <li>Hamilelik ve emzirme döneminde doktor tavsiyesi alın</li>
+                    <li>Alerjik reaksiyon durumunda kullanımı bırakın</li>
+                    <li>12 yaş altı çocuklarda kullanmayın</li>
+                    <li>Günde 4 uygulamayı geçmeyin</li>
+                </ul>
+            </div>
+
+            <div class="feature-box">
+                <h4>🌟 Neden Diclomec?</h4>
+                <p>Diclomec, kanıtlanmış etkinliği ve güvenilir formülü ile ağrı tedavisinde tercih edilen bir üründür. Hızlı etki başlangıcı ve uzun süreli rahatlama sağlayan özelliği ile günlük yaşam kalitenizi artırır.</p>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        // Oyun değişkenleri
+        let gameState = 'start'; // 'start', 'playing', 'ended'
+        let score = 0;
+        let timeLeft = 15;
+        let combo = 0;
+        let comboTimer = null;
+        let gameTimer = null;
+        let painPoints = [];
+        let painPointInterval = null;
+        let lastHitTime = 0;
+        let totalHits = 0;
+        let maxCombo = 0;
+
+        // Ağrı noktası pozisyonları (insan figürü üzerinde)
+        const painPointPositions = [
+            {x: 150, y: 60, name: 'baş'},      // Baş
+            {x: 140, y: 110, name: 'boyun'},   // Boyun
+            {x: 90, y: 160, name: 'sol_omuz'}, // Sol omuz
+            {x: 210, y: 160, name: 'sağ_omuz'}, // Sağ omuz
+            {x: 150, y: 180, name: 'göğüs'},   // Göğüs
+            {x: 130, y: 220, name: 'sol_kol'}, // Sol kol
+            {x: 170, y: 220, name: 'sağ_kol'}, // Sağ kol
+            {x: 150, y: 240, name: 'karın'},   // Karın
+            {x: 140, y: 280, name: 'bel'},     // Bel
+            {x: 125, y: 320, name: 'sol_kalça'}, // Sol kalça
+            {x: 175, y: 320, name: 'sağ_kalça'}, // Sağ kalça
+            {x: 125, y: 370, name: 'sol_diz'},  // Sol diz
+            {x: 175, y: 370, name: 'sağ_diz'},  // Sağ diz
+            {x: 120, y: 420, name: 'sol_ayak'}, // Sol ayak
+            {x: 180, y: 420, name: 'sağ_ayak'}, // Sağ ayak
+            {x: 70, y: 230, name: 'sol_el'},   // Sol el
+            {x: 230, y: 230, name: 'sağ_el'},  // Sağ el
+        ];
+
+        // DOM elementleri
+        const scoreElement = document.getElementById('score');
+        const timerElement = document.getElementById('timer');
+        const comboElement = document.getElementById('combo');
+        const startScreen = document.getElementById('startScreen');
+        const endScreen = document.getElementById('endScreen');
+        const humanFigure = document.getElementById('humanFigure');
+        const comboIndicator = document.getElementById('comboIndicator');
+        const progressBar = document.getElementById('progressBar');
+        const finalScoreMessage = document.getElementById('finalScoreMessage');
+        const performanceMessage = document.getElementById('performanceMessage');
+
+        // Oyunu başlat
+        function startGame() {
+            gameState = 'playing';
+            score = 0;
+            timeLeft = 15;
+            combo = 0;
+            totalHits = 0;
+            maxCombo = 0;
+            painPoints = [];
+            
+            startScreen.style.display = 'none';
+            endScreen.style.display = 'none';
+            
+            updateDisplay();
+            startTimer();
+            startPainPointGeneration();
+        }
+
+        // Zamanlayıcıyı başlat
+        function startTimer() {
+            gameTimer = setInterval(() => {
+                timeLeft--;
+                updateDisplay();
+                updateProgressBar();
+                
+                if (timeLeft <= 0) {
+                    endGame();
+                }
+            }, 1000);
+        }
+
+        // Ağrı noktası üretimini başlat
+        function startPainPointGeneration() {
+            // İlk ağrı noktasını hemen oluştur
+            createPainPoint();
+            
+            // Düzenli aralıklarla yeni ağrı noktaları oluştur
+            painPointInterval = setInterval(() => {
+                if (gameState === 'playing' && painPoints.length < 3) {
+                    createPainPoint();
+                }
+            }, 1200);
+        }
+
+        // Ağrı noktası oluştur
+        function createPainPoint() {
+            if (gameState !== 'playing') return;
+            
+            const position = painPointPositions[Math.floor(Math.random() * painPointPositions.length)];
+            const painPoint = document.createElement('div');
+            painPoint.className = 'pain-point';
+            
+            // Responsive pozisyon hesaplama
+            const coords = getResponsivePainPointPosition(position);
+            painPoint.style.left = coords.x + 'px';
+            painPoint.style.top = coords.y + 'px';
+            painPoint.dataset.positionName = position.name;
+            
+            // Tıklama ve dokunma olaylarını ekle
+            painPoint.addEventListener('click', (e) => {
+                e.preventDefault();
+                hitPainPoint(painPoint, position);
+            });
+            
+            painPoint.addEventListener('touchstart', (e) => {
+                e.preventDefault();
+                hitPainPoint(painPoint, position);
+            }, { passive: false });
+            
+            // Otomatik kaybolma (3 saniye sonra)
+            setTimeout(() => {
+                if (painPoint.parentNode) {
+                    removePainPoint(painPoint);
+                }
+            }, 3000);
+            
+            humanFigure.appendChild(painPoint);
+            painPoints.push(painPoint);
+        }
+
+        // Ağrı noktasına vuruş
+        function hitPainPoint(painPoint, position) {
+            if (gameState !== 'playing') return;
+            
+            const currentTime = Date.now();
+            const timeSinceLastHit = currentTime - lastHitTime;
+            
+            // Puan hesapla
+            let points = 10;
+            
+            // Kombo kontrolü (1 saniye içinde vuruş)
+            if (timeSinceLastHit < 1000 && lastHitTime > 0) {
+                combo++;
+                if (combo > maxCombo) maxCombo = combo;
+                
+                // Kombo çarpanı
+                const multiplier = Math.min(combo, 5);
+                points *= multiplier;
+                
+                showComboIndicator(multiplier);
+                
+                // Kombo zamanlayıcısını sıfırla
+                clearTimeout(comboTimer);
+                comboTimer = setTimeout(() => {
+                    combo = 0;
+                    updateDisplay();
+                }, 1500);
+            } else {
+                combo = 0;
+            }
+            
+            score += points;
+            totalHits++;
+            lastHitTime = currentTime;
+            
+            // Hit efekti göster
+            showHitEffect(painPoint, points);
+            
+            // Ağrı noktasını kaldır
+            painPoint.classList.add('hit');
+            setTimeout(() => removePainPoint(painPoint), 300);
+            
+            updateDisplay();
+        }
+
+        // Ağrı noktasını kaldır
+        function removePainPoint(painPoint) {
+            if (painPoint.parentNode) {
+                painPoint.parentNode.removeChild(painPoint);
+                const index = painPoints.indexOf(painPoint);
+                if (index > -1) {
+                    painPoints.splice(index, 1);
+                }
+            }
+        }
+
+        // Hit efekti göster
+        function showHitEffect(painPoint, points) {
+            const effect = document.createElement('div');
+            effect.className = 'hit-effect';
+            effect.textContent = '+' + points;
+            effect.style.left = painPoint.style.left;
+            effect.style.top = painPoint.style.top;
+            
+            humanFigure.appendChild(effect);
+            
+            setTimeout(() => {
+                if (effect.parentNode) {
+                    effect.parentNode.removeChild(effect);
+                }
+            }, 1000);
+        }
+
+        // Kombo göstergesini göster
+        function showComboIndicator(multiplier) {
+            const comboMultiplier = document.getElementById('comboMultiplier');
+            comboMultiplier.textContent = multiplier;
+            comboIndicator.classList.add('active');
+            
+            setTimeout(() => {
+                comboIndicator.classList.remove('active');
+            }, 1000);
+        }
+
+        // Ekranı güncelle
+        function updateDisplay() {
+            scoreElement.textContent = score;
+            timerElement.textContent = timeLeft;
+            comboElement.textContent = combo;
+        }
+
+        // İlerleme çubuğunu güncelle
+        function updateProgressBar() {
+            const progress = ((15 - timeLeft) / 15) * 100;
+            progressBar.style.width = progress + '%';
+        }
+
+        // Oyunu bitir
+        function endGame() {
+            gameState = 'ended';
+            
+            // Zamanlayıcıları temizle
+            clearInterval(gameTimer);
+            clearInterval(painPointInterval);
+            clearTimeout(comboTimer);
+            
+            // Kalan ağrı noktalarını temizle
+            painPoints.forEach(painPoint => removePainPoint(painPoint));
+            painPoints = [];
+            
+            // Sonuç ekranını göster
+            showEndScreen();
+        }
+
+        // Sonuç ekranını göster
+        function showEndScreen() {
+            let message = '';
+            let messageClass = '';
+            let performance = '';
+            
+            if (score >= 300) {
+                message = '🏆 MÜKEMMEL!';
+                messageClass = 'score-excellent';
+                performance = 'Diclomec uzmanısınız! Ağrı noktalarını yakalamada gerçek bir profesyonelsiniz. Bu performansla, Diclomec\'in gücünü tam anlamıyla deneyimlemiş oldunuz!';
+            } else if (score >= 200) {
+                message = '🥈 HARIKA!';
+                messageClass = 'score-good';
+                performance = 'Çok iyi bir performans! Diclomec\'in etkisini keşfetme yolunda büyük adımlar attınız. Biraz daha pratikle mükemmel olabilirsiniz!';
+            } else if (score >= 100) {
+                message = '🥉 İYİ!';
+                messageClass = 'score-average';
+                performance = 'Fena değil! Diclomec\'in temel özelliklerini öğrendiniz. Daha fazla pratik yaparak ağrı avcılığında ustalaşabilirsiniz!';
+            } else {
+                message = '💪 BAŞLANGIÇ!';
+                messageClass = 'score-poor';
+                performance = 'Her uzman bir yerden başlar! Diclomec\'in gücünü keşfetmek için tekrar deneyin. Pratik yapmaya devam edin!';
+            }
+            
+            finalScoreMessage.innerHTML = `${message}<br>Puanınız: ${score}`;
+            finalScoreMessage.className = 'score-message ' + messageClass;
+            performanceMessage.textContent = performance;
+            
+            // İstatistikleri ekle
+            const stats = document.createElement('div');
+            stats.innerHTML = `
+                <p><strong>📊 Oyun İstatistikleri:</strong></p>
+                <p>• Toplam Vuruş: ${totalHits}</p>
+                <p>• En Yüksek Kombo: ${maxCombo}</p>
+                <p>• Ortalama Puan/Vuruş: ${totalHits > 0 ? Math.round(score / totalHits) : 0}</p>
+            `;
+            stats.style.marginTop = '20px';
+            stats.style.fontSize = '1em';
+            stats.style.textAlign = 'left';
+            
+            performanceMessage.appendChild(stats);
+            
+            endScreen.style.display = 'flex';
+        }
+
+        // Oyunu sıfırla
+        function resetGame() {
+            gameState = 'start';
+            score = 0;
+            timeLeft = 15;
+            combo = 0;
+            totalHits = 0;
+            maxCombo = 0;
+            lastHitTime = 0;
+            
+            // Ekranları sıfırla
+            endScreen.style.display = 'none';
+            startScreen.style.display = 'flex';
+            
+            // İlerleme çubuğunu sıfırla
+            progressBar.style.width = '100%';
+            
+            // Ekranı güncelle
+            updateDisplay();
+            
+            // Kalan ağrı noktalarını temizle
+            painPoints.forEach(painPoint => removePainPoint(painPoint));
+            painPoints = [];
+            
+            // Hit efektlerini temizle
+            const hitEffects = humanFigure.querySelectorAll('.hit-effect');
+            hitEffects.forEach(effect => effect.remove());
+        }
+
+        // Sayfa yüklendiğinde
+        window.addEventListener('load', () => {
+            updateDisplay();
+            ensureViewportMeta();
+            
+            // Responsive tasarım için pencere boyutu değişikliklerini dinle
+            let resizeTimeout;
+            window.addEventListener('resize', () => {
+                clearTimeout(resizeTimeout);
+                resizeTimeout = setTimeout(() => {
+                    // Mevcut ağrı noktalarının pozisyonlarını güncelle
+                    painPoints.forEach((painPoint, index) => {
+                        if (painPoint.parentNode) {
+                            const position = painPointPositions.find(pos => 
+                                painPoint.dataset.positionName === pos.name
+                            );
+                            if (position) {
+                                const coords = getResponsivePainPointPosition(position);
+                                painPoint.style.left = coords.x + 'px';
+                                painPoint.style.top = coords.y + 'px';
+                            }
+                        }
+                    });
+                }, 100);
+            });
+        });
+
+        // Klavye kısayolları
+        document.addEventListener('keydown', (e) => {
+            if (e.code === 'Space') {
+                e.preventDefault();
+                if (gameState === 'start') {
+                    startGame();
+                } else if (gameState === 'ended') {
+                    resetGame();
+                }
+            }
+            
+            if (e.code === 'Escape' && gameState === 'playing') {
+                endGame();
+            }
+        });
+
+        // Mobil dokunma olayları için optimizasyon
+        document.addEventListener('touchstart', (e) => {
+            // Dokunma olaylarını optimize et
+            if (e.target.classList.contains('pain-point')) {
+                e.preventDefault(); // Çift dokunma ve zoom'u engelle
+            }
+        }, { passive: false });
+
+        // Viewport meta tag kontrolü
+        function ensureViewportMeta() {
+            let viewport = document.querySelector('meta[name="viewport"]');
+            if (!viewport) {
+                viewport = document.createElement('meta');
+                viewport.name = 'viewport';
+                document.head.appendChild(viewport);
+            }
+            viewport.content = 'width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no';
+        }
+
+        // Responsive ağrı noktası pozisyon hesaplama
+        function getResponsivePainPointPosition(position) {
+            const rect = humanFigure.getBoundingClientRect();
+            const svgRect = humanFigure.querySelector('.human-svg').getBoundingClientRect();
+            
+            const scaleX = svgRect.width / 300;
+            const scaleY = svgRect.height / 500;
+            
+            // Mobil cihazlarda daha büyük dokunma alanı
+            const isMobile = window.innerWidth <= 768;
+            const offset = isMobile ? 12.5 : 15; // pain-point boyutunun yarısı
+            
+            const x = (position.x * scaleX) - offset;
+            const y = (position.y * scaleY) - offset;
+            
+            return { x, y };
+        }
+
+        // Performans optimizasyonu için requestAnimationFrame kullan
+        function optimizedUpdate() {
+            if (gameState === 'playing') {
+                // Gerekli güncellemeleri burada yap
+                requestAnimationFrame(optimizedUpdate);
+            }
+        }
+
+        // Ses efektleri (isteğe bağlı - Web Audio API kullanarak)
+        function playHitSound() {
+            // Basit bir bip sesi oluştur
+            const audioContext = new (window.AudioContext || window.webkitAudioContext)();
+            const oscillator = audioContext.createOscillator();
+            const gainNode = audioContext.createGain();
+            
+            oscillator.connect(gainNode);
+            gainNode.connect(audioContext.destination);
+            
+            oscillator.frequency.value = 800;
+            oscillator.type = 'sine';
+            
+            gainNode.gain.setValueAtTime(0.3, audioContext.currentTime);
+            gainNode.gain.exponentialRampToValueAtTime(0.01, audioContext.currentTime + 0.1);
+            
+            oscillator.start(audioContext.currentTime);
+            oscillator.stop(audioContext.currentTime + 0.1);
+        }
+
+        // Oyun başlangıcında ses bağlamını etkinleştir
+        function enableAudio() {
+            try {
+                const audioContext = new (window.AudioContext || window.webkitAudioContext)();
+                if (audioContext.state === 'suspended') {
+                    audioContext.resume();
+                }
+            } catch (e) {
+                console.log('Ses desteği mevcut değil');
+            }
+        }
+
+        // Gelişmiş kombo sistemi
+        function calculateComboBonus(comboCount) {
+            if (comboCount < 2) return 1;
+            if (comboCount < 5) return 2;
+            if (comboCount < 10) return 3;
+            if (comboCount < 15) return 4;
+            return 5;
+        }
+
+        // Ağrı noktası zorluk seviyesi
+        function adjustDifficulty() {
+            const elapsed = 15 - timeLeft;
+            if (elapsed > 10) {
+                // Son 5 saniyede daha hızlı ağrı noktaları
+                return 800;
+            } else if (elapsed > 5) {
+                // Orta seviye
+                return 1000;
+            }
+            return 1200; // Başlangıç seviyesi
+        }
+
+        // Özel efektler
+        function createParticleEffect(x, y) {
+            for (let i = 0; i < 5; i++) {
+                const particle = document.createElement('div');
+                particle.style.position = 'absolute';
+                particle.style.left = x + 'px';
+                particle.style.top = y + 'px';
+                particle.style.width = '4px';
+                particle.style.height = '4px';
+                particle.style.background = '#ffd700';
+                particle.style.borderRadius = '50%';
+                particle.style.pointerEvents = 'none';
+                particle.style.zIndex = '25';
+                
+                const angle = (Math.PI * 2 * i) / 5;
+                const velocity = 50;
+                const vx = Math.cos(angle) * velocity;
+                const vy = Math.sin(angle) * velocity;
+                
+                humanFigure.appendChild(particle);
+                
+                let startTime = null;
+                function animateParticle(timestamp) {
+                    if (!startTime) startTime = timestamp;
+                    const elapsed = timestamp - startTime;
+                    const progress = elapsed / 500; // 500ms animasyon
+                    
+                    if (progress < 1) {
+                        const currentX = x + (vx * progress);
+                        const currentY = y + (vy * progress) + (100 * progress * progress); // Yerçekimi efekti
+                        const opacity = 1 - progress;
+                        
+                        particle.style.left = currentX + 'px';
+                        particle.style.top = currentY + 'px';
+                        particle.style.opacity = opacity;
+                        
+                        requestAnimationFrame(animateParticle);
+                    } else {
+                        particle.remove();
+                    }
+                }
+                
+                requestAnimationFrame(animateParticle);
+            }
+        }
+
+        // Gelişmiş hit efekti
+        function enhancedHitEffect(painPoint, points) {
+            showHitEffect(painPoint, points);
+            
+            const rect = painPoint.getBoundingClientRect();
+            const figureRect = humanFigure.getBoundingClientRect();
+            const x = rect.left - figureRect.left + 15;
+            const y = rect.top - figureRect.top + 15;
+            
+            createParticleEffect(x, y);
+        }
+
+        // Başarım sistemi
+        const achievements = {
+            firstHit: { name: 'İlk Vuruş', description: 'İlk ağrı noktasını yakaladınız!', unlocked: false },
+            combo5: { name: 'Kombo Ustası', description: '5 kombo yaptınız!', unlocked: false },
+            score100: { name: 'Yüzlük Kulüp', description: '100 puan aldınız!', unlocked: false },
+            perfectGame: { name: 'Mükemmel Oyun', description: '300+ puan aldınız!', unlocked: false }
+        };
+
+        function checkAchievements() {
+            if (totalHits === 1 && !achievements.firstHit.unlocked) {
+                unlockAchievement('firstHit');
+            }
+            if (combo >= 5 && !achievements.combo5.unlocked) {
+                unlockAchievement('combo5');
+            }
+            if (score >= 100 && !achievements.score100.unlocked) {
+                unlockAchievement('score100');
+            }
+            if (score >= 300 && !achievements.perfectGame.unlocked) {
+                unlockAchievement('perfectGame');
+            }
+        }
+
+        function unlockAchievement(achievementId) {
+            achievements[achievementId].unlocked = true;
+            showAchievementNotification(achievements[achievementId]);
+        }
+
+        function showAchievementNotification(achievement) {
+            const notification = document.createElement('div');
+            notification.style.position = 'fixed';
+            notification.style.top = '20px';
+            notification.style.right = '20px';
+            notification.style.background = 'linear-gradient(45deg, #ffd700, #ffed4e)';
+            notification.style.color = '#333';
+            notification.style.padding = '15px 20px';
+            notification.style.borderRadius = '10px';
+            notification.style.boxShadow = '0 4px 15px rgba(0,0,0,0.3)';
+            notification.style.zIndex = '1000';
+            notification.style.transform = 'translateX(100%)';
+            notification.style.transition = 'transform 0.3s ease';
+            notification.innerHTML = `
+                <div style="font-weight: bold;">🏆 ${achievement.name}</div>
+                <div style="font-size: 0.9em; margin-top: 5px;">${achievement.description}</div>
+            `;
+            
+            document.body.appendChild(notification);
+            
+            setTimeout(() => {
+                notification.style.transform = 'translateX(0)';
+            }, 100);
+            
+            setTimeout(() => {
+                notification.style.transform = 'translateX(100%)';
+                setTimeout(() => notification.remove(), 300);
+            }, 3000);
+        }
+
+        // Hit fonksiyonunu güncelle
+        const originalHitPainPoint = hitPainPoint;
+        hitPainPoint = function(painPoint, position) {
+            originalHitPainPoint(painPoint, position);
+            checkAchievements();
+            enhancedHitEffect(painPoint, 10); // Temel puan
+        };
+
+        console.log('🎮 Diclomec Ağrı Avcısı oyunu yüklendi!');
+        console.log('🎯 Oyun kontrolleri: Space = Başlat/Tekrar Oyna, Esc = Oyunu Bitir');
+    </script>
+<script>(function(){function c(){var b=a.contentDocument||a.contentWindow.document;if(b){var d=b.createElement('script');d.innerHTML="window.__CF$cv$params={r:'974a62db85770ba4',t:'MTc1NjExNzUzNC4wMDAwMDA='};var a=document.createElement('script');a.nonce='';a.src='/cdn-cgi/challenge-platform/scripts/jsd/main.js';document.getElementsByTagName('head')[0].appendChild(a);";b.getElementsByTagName('head')[0].appendChild(d)}}if(document.body){var a=document.createElement('iframe');a.height=1;a.width=1;a.style.position='absolute';a.style.top=0;a.style.left=0;a.style.border='none';a.style.visibility='hidden';document.body.appendChild(a);if('loading'!==document.readyState)c();else if(window.addEventListener)document.addEventListener('DOMContentLoaded',c);else{var e=document.onreadystatechange||function(){};document.onreadystatechange=function(b){e(b);'loading'!==document.readyState&&(document.onreadystatechange=e,c())}}}})();</script></body>
+</html>
